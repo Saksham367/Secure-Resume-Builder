@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Resume Builder</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            display: flex; justify-content: center; align-items: center; 
+            min-height: 100vh; margin: 0; padding: 40px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background-size: 200% 200%;
+            animation: gradientBG 10s ease infinite;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .container { 
+            background: rgba(255, 255, 255, 0.95); 
+            padding: 40px; 
+            border-radius: 16px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); 
+            width: 100%; 
+            max-width: 550px; 
+            backdrop-filter: blur(10px);
+            box-sizing: border-box;
+        }
+
+        h2 { 
+            color: #111827; margin-top: 0; margin-bottom: 25px; 
+            font-weight: 700; font-size: 1.8em; text-align: center;
+        }
+
+        label {
+            display: block; font-weight: 600; color: #374151; 
+            margin-bottom: 6px; font-size: 0.9em;
+        }
+
+        input[type="text"], input[type="email"], select, textarea { 
+            width: 100%; padding: 12px; margin-bottom: 20px; 
+            border: 1px solid #d1d5db; border-radius: 8px; 
+            box-sizing: border-box; font-size: 14px;
+            background-color: #f9fafb; transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        input:focus, select:focus, textarea:focus { 
+            outline: none; border-color: #667eea; 
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2); 
+            background-color: #fff;
+        }
+
+        input[type="file"] {
+            width: 100%; padding: 10px; margin-bottom: 25px;
+            background-color: #f9fafb; border: 1px dashed #d1d5db;
+            border-radius: 8px; cursor: pointer; color: #4b5563;
+        }
+
+        button { 
+            width: 100%; padding: 14px; 
+            background: linear-gradient(to right, #667eea, #764ba2); 
+            color: white; border: none; border-radius: 8px; 
+            cursor: pointer; font-size: 16px; font-weight: 600;
+            transition: opacity 0.3s ease, transform 0.1s; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        button:hover { opacity: 0.9; box-shadow: 0 6px 8px rgba(0,0,0,0.15); }
+        button:active { transform: scale(0.98); }
+        
+        /* Subtle navigation link */
+        .back-link {
+            display: block; text-align: center; margin-top: 15px;
+            color: #6b7280; text-decoration: none; font-size: 0.9em;
+            transition: color 0.2s;
+        }
+        .back-link:hover { color: #111827; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Build Your Resume</h2>
+    <form id="resume-form">
+        <label>Full Name</label>
+        <input type="text" id="name" placeholder="John Doe" required>
+
+        <label>Email</label>
+        <input type="email" id="email" placeholder="john@example.com" required>
+
+        <label>Phone</label>
+        <input type="text" id="phone" placeholder="+91 9876543210" required>
+
+        <label>Address</label>
+        <textarea id="address" rows="3" placeholder="Enter your full residential address..." required></textarea>
+
+        <label>Education</label>
+        <input type="text" id="education" placeholder="e.g., B.Tech CSE at IIT Patna" required>
+
+        <label>Skills</label>
+        <input type="text" id="skills" placeholder="e.g., C++, Python, MERN, Data Structures" required>
+
+        <label>Language Proficiency</label>
+        <select id="languageProficiency" required>
+            <option value="" disabled selected>Select Level</option>
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate/Advanced">Intermediate/Advanced</option>
+        </select>
+
+        <label>Upload Photograph</label>
+        <input type="file" id="photograph" accept="image/*" required>
+
+        <button type="submit">Save Resume & Continue</button>
+    </form>
+    <a href="/dashboard.html" class="back-link">← Back to Dashboard</a>
+</div>
+
+<script>
+    // Kick user out if they aren't logged in
+    const userId = localStorage.getItem('userId');
+    if (!userId) {
+        window.location.href = '/';
+    }
+
+    document.getElementById('resume-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        // We use FormData because we are sending a file (the photograph)
+        const formData = new FormData();
+        formData.append('userId', userId);
+        formData.append('name', document.getElementById('name').value);
+        formData.append('email', document.getElementById('email').value);
+        formData.append('phone', document.getElementById('phone').value);
+        formData.append('address', document.getElementById('address').value);
+        formData.append('education', document.getElementById('education').value);
+        formData.append('skills', document.getElementById('skills').value);
+        
+        const proficiency = document.getElementById('languageProficiency').value;
+        formData.append('languageProficiency', proficiency);
+        
+        const photoFile = document.getElementById('photograph').files[0];
+        formData.append('photograph', photoFile);
+
+        try {
+            const response = await fetch('/submit-resume', {
+                method: 'POST',
+                body: formData 
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                alert("Resume saved successfully!");
+                // INTELLIGENT REDIRECTION
+                if (proficiency === "Beginner") {
+                    window.location.href = '/basic-terminal.html';
+                } else {
+                    window.location.href = '/enhanced-terminal.html';
+                }
+            } else {
+                alert("Error: " + data.error);
+            }
+        } catch (err) {
+            console.error(err);
+            alert("Failed to submit resume.");
+        }
+    });
+</script>
+
+</body>
+</html>
